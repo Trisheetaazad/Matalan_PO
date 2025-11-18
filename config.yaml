@@ -1,0 +1,60 @@
+# config.yaml
+po:
+  supplier_no_default: "4628"
+  date_format_output: "%d-%b-%y"   # target format e.g., 02-Jul-24
+  batch_input_folder: "input"
+  output_folder: "output"
+  excel_filename_template: "{po_number}_{supplier_no}.xlsx"
+
+# Columns EXACT order to create in Excel (matches your sample)
+excel_columns:
+  - Supplier No
+  - PO date
+  - Buyer
+  - Order Type
+  - Season
+  - Division
+  - Dept
+  - Agent No
+  - COO
+  - Buying Terms
+  - Payment Terms
+  - Shipment Method
+  - Port
+  - Currency
+  - Style Description
+  - Supp Style Ref
+  - Destination
+  - Order Number
+  - Line Code
+  - Pref Code
+  - Commodity Code
+  - Color
+  - Size
+  - Pack Type
+  - Pack ID
+  - Carton Size
+  - 90006
+  - No of Outers
+  - 90007
+  - No of Outers_90007
+  - Units in Outer
+  - Units in Inner
+  - No of Outers_2
+  - Total No of Outers
+  - Total Units
+  - 13 Digit Upper Barcode
+  - 13 Digit Lower Barcode
+  - Qty
+  - Order wise Total Units (Ratio)
+  - Order wise Total Units (Singles)
+  - Total Qty.
+  - Packing Instruction
+
+parsing:
+  # rough page ranges for modules — may be tuned
+  header_pages: [0,1]
+  product_label_pages: [1,2]
+  packing_pages: [2,5]
+  delivery_pages: [4,6]
+  commercial_pages: [6,7]
