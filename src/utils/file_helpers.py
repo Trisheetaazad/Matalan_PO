@@ -1,5 +1,4 @@
 # src/utils/file_helpers.py
-import os
 from pathlib import Path
 
 def ensure_folders(*folders):

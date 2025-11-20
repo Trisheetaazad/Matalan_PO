@@ -43,7 +43,8 @@ RE_9000 = re.compile(r"\b(900\d+)\b")
 # ordering while keeping the original RE_LINECODE for places that explicitly
 # expect B-prefixed codes.
 RE_LINECODE_ANY = re.compile(r"\b([A-Z]\d{4,8})\b", re.IGNORECASE)
-RE_AGE_IN_LINE = re.compile(r"Age\s*(\d+)\s*Years", re.IGNORECASE)
+# RE_AGE_IN_LINE kept for reference; no current callers rely on it.
+# RE_AGE_IN_LINE = re.compile(r"Age\s*(\d+)\s*Years", re.IGNORECASE)
 RE_DELIVERY = re.compile(
     r"(?P<linecode>B\d+).*?Age\s*(?P<size>\d+)\s*Years.*?(?P<units_in_outer>\d+)[\s,]+(?P<no_of_outers>\d+)[\s,]+(?P<total_units>\d+)",
     re.IGNORECASE
@@ -182,14 +183,17 @@ def parse_pack_type_table(text):
     return instructions
 
 
-def extract_text_from_pdf(pdf_path):
+def extract_text_from_pdf(pdf_path, table_settings=None):
     pages = []
+    page_tables = []
     with pdfplumber.open(pdf_path) as pdf:
-        for p in pdf.pages:
+        for idx, p in enumerate(pdf.pages, start=1):
             pages.append(p.extract_text(x_tolerance=2) or "")
+            tables = p.extract_tables(table_settings=table_settings) if table_settings else p.extract_tables()
+            page_tables.append({"page": idx, "tables": tables or []})
     full = "\n".join(pages)
     logger.debug("Extracted %d chars from %s", len(full), pdf_path)
-    return full, pages
+    return full, pages, page_tables
 
 
 def parse_header(text):
@@ -424,7 +428,8 @@ def parse_box_end_labels(text, pages=None):
     seen_packids = set()
     dedupe_line_age = {}
 
-    exclude_words = set(["BOX", "AGE", "SIZE", "SKU", "DESCRIPTION", "LABEL", "PACK", "INNER", "UPPER", "LOWER", "EAN", "BARCODE", "RRP", "SELL", "PRICE", "QTY", "OF", "LABELS"])
+    # Legacy filter kept here for context; current parsing does not use it.
+    # exclude_words = set(["BOX", "AGE", "SIZE", "SKU", "DESCRIPTION", "LABEL", "PACK", "INNER", "UPPER", "LOWER", "EAN", "BARCODE", "RRP", "SELL", "PRICE", "QTY", "OF", "LABELS"])
 
     for ln in lines:
         # Require either an age/years token or pack/ratio/singles indicators to consider this line
@@ -582,7 +587,7 @@ def _extract_box_barcodes(text):
         combined_tables = []
         i = 0
         while i < len(parsed_matches):
-            start_i, end_i, tbl_i = parsed_matches[i]
+            _, end_i, tbl_i = parsed_matches[i]
             # try to greedily combine with following tables while proximity is small
             combined = tbl_i
             j = i + 1
@@ -871,8 +876,8 @@ def parse_delivery_entries(text):
     return results
 
 
-def extract_all(pdf_path):
-    text, pages = extract_text_from_pdf(pdf_path)
+def extract_all(pdf_path, table_settings=None):
+    text, pages, page_tables = extract_text_from_pdf(pdf_path, table_settings=table_settings)
     header = parse_header(text)
     box_labels = parse_box_end_labels(text, pages=pages)
     delivery_entries = parse_delivery_entries(text)
@@ -892,7 +897,8 @@ def extract_all(pdf_path):
         "delivery_entries": delivery_entries,
         "packing_instructions": pack_instructions,
         "packing_instruction": general_instruction,
-        "order_packings": parse_order_packings(text)
+        "order_packings": parse_order_packings(text),
+        "page_tables": page_tables
     }
 
 
@@ -1054,8 +1060,8 @@ def parse_order_packings(text):
             pass
 
         order_data = {"pack_type": "UNKNOWN", "has_ratio": False, "has_singles": False, "rows": []}
-        # Extract barcodes for this order block only (BOX - END LABELS -> INNER PACK LABELS)
-        pack_barcodes = _extract_box_barcodes(blk)
+        # Extract barcodes per block was previously used for debugging; no current logic consumes it.
+        # pack_barcodes = _extract_box_barcodes(blk)
 
         # If parsed tables exist, prefer mapping from them
         mapped_rows = []
@@ -1077,10 +1083,10 @@ def parse_order_packings(text):
 
         # existing heuristics below (kept for backward compatibility)
         # detect if RATIO header exists (contains a 90000* token)
-        ratio_header_idx = None
+        # ratio_header_idx = None
         for i, ln in enumerate(lines[:10]):
             if re.search(r"\b900\d+\b", ln):
-                ratio_header_idx = i
+                # ratio_header_idx = i
                 break
 
         # iterate lines and extract rows (existing logic preserved)

@@ -141,13 +141,13 @@ def _base_row(header, common):
         "Size": normalize_size(common.get("size","")),
         "Pack Type": "",
         "Pack ID": common.get("pack_id",""),
-    "Carton Size": "",
+        "Carton Size": "",
     # 'No of Outers' columns are created dynamically below using the
     # ratio column names detected by the PDF parser. Place a placeholder
     # here for the singles-specific cartons column which keeps its name.
         "Units in Outer": "",
         "Units in Inner": "",
-    "No of Outers_2": "",
+        "No of Outers_2": "",
         "Total No of Outers": "",
         "Total Units": "",
         "13 Digit Upper Barcode": common.get("13_digit_upper_barcode",""),
